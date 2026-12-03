@@ -1,0 +1,65 @@
+// ER-диаграмма БД «Система управления задачами».
+// Сборка картинки: dot -Tpng -Gdpi=150 docs/erd.dot -o docs/erd.png
+digraph ERD {
+  graph [rankdir=LR, bgcolor="white", pad="0.4", nodesep="0.8", ranksep="1.6", splines=true, fontname="DejaVu Sans"];
+  node  [shape=plain, fontname="DejaVu Sans", fontsize=11];
+  edge  [fontname="DejaVu Sans", fontsize=10, color="#555555", arrowsize=0.8];
+
+  User [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5" color="#2f4b7c">
+      <tr><td colspan="3" bgcolor="#2f4b7c"><font color="white"><b>User</b></font></td></tr>
+      <tr><td bgcolor="#f3f6fb"><b>PK</b></td><td align="left">id</td><td align="left" port="id">SERIAL</td></tr>
+      <tr><td></td><td align="left">name</td><td align="left">VARCHAR(100)</td></tr>
+      <tr><td bgcolor="#f3f6fb">UQ</td><td align="left">email</td><td align="left">VARCHAR(255)</td></tr>
+      <tr><td></td><td align="left">passwordHash</td><td align="left">TEXT</td></tr>
+      <tr><td></td><td align="left">role</td><td align="left">Role (user | admin)</td></tr>
+      <tr><td></td><td align="left">createdAt</td><td align="left">TIMESTAMP</td></tr>
+      <tr><td></td><td align="left">updatedAt</td><td align="left">TIMESTAMP</td></tr>
+    </table>>];
+
+  Project [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5" color="#2f4b7c">
+      <tr><td colspan="3" bgcolor="#2f4b7c"><font color="white"><b>Project</b></font></td></tr>
+      <tr><td bgcolor="#f3f6fb"><b>PK</b></td><td align="left">id</td><td align="left" port="id">SERIAL</td></tr>
+      <tr><td></td><td align="left">name</td><td align="left">VARCHAR(150)</td></tr>
+      <tr><td></td><td align="left">description</td><td align="left">TEXT NULL</td></tr>
+      <tr><td bgcolor="#fdf1e6" port="ownerId"><b>FK</b></td><td align="left">ownerId</td><td align="left">INT → User.id</td></tr>
+      <tr><td></td><td align="left">createdAt</td><td align="left">TIMESTAMP</td></tr>
+      <tr><td></td><td align="left">updatedAt</td><td align="left">TIMESTAMP</td></tr>
+    </table>>];
+
+  Task [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5" color="#2f4b7c">
+      <tr><td colspan="3" bgcolor="#2f4b7c"><font color="white"><b>Task</b></font></td></tr>
+      <tr><td bgcolor="#f3f6fb"><b>PK</b></td><td align="left">id</td><td align="left" port="id">SERIAL</td></tr>
+      <tr><td></td><td align="left">title</td><td align="left">VARCHAR(200)</td></tr>
+      <tr><td></td><td align="left">description</td><td align="left">TEXT NULL</td></tr>
+      <tr><td></td><td align="left">status</td><td align="left">TaskStatus (TODO | IN_PROGRESS | DONE)</td></tr>
+      <tr><td></td><td align="left">priority</td><td align="left">TaskPriority (LOW | MEDIUM | HIGH)</td></tr>
+      <tr><td></td><td align="left">dueDate</td><td align="left">TIMESTAMP NULL</td></tr>
+      <tr><td bgcolor="#fdf1e6" port="projectId"><b>FK</b></td><td align="left">projectId</td><td align="left">INT → Project.id</td></tr>
+      <tr><td bgcolor="#fdf1e6" port="creatorId"><b>FK</b></td><td align="left">creatorId</td><td align="left">INT → User.id</td></tr>
+      <tr><td bgcolor="#fdf1e6" port="assigneeId"><b>FK</b></td><td align="left">assigneeId</td><td align="left">INT NULL → User.id</td></tr>
+      <tr><td></td><td align="left">createdAt</td><td align="left">TIMESTAMP</td></tr>
+      <tr><td></td><td align="left">updatedAt</td><td align="left">TIMESTAMP</td></tr>
+    </table>>];
+
+  Comment [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="5" color="#2f4b7c">
+      <tr><td colspan="3" bgcolor="#2f4b7c"><font color="white"><b>Comment</b></font></td></tr>
+      <tr><td bgcolor="#f3f6fb"><b>PK</b></td><td align="left">id</td><td align="left" port="id">SERIAL</td></tr>
+      <tr><td></td><td align="left">text</td><td align="left">TEXT</td></tr>
+      <tr><td bgcolor="#fdf1e6" port="taskId"><b>FK</b></td><td align="left">taskId</td><td align="left">INT → Task.id</td></tr>
+      <tr><td bgcolor="#fdf1e6" port="authorId"><b>FK</b></td><td align="left">authorId</td><td align="left">INT → User.id</td></tr>
+      <tr><td></td><td align="left">createdAt</td><td align="left">TIMESTAMP</td></tr>
+    </table>>];
+
+  // Связи «один ко многим»: 1 со стороны User/Project/Task, N со стороны дочерней таблицы
+  edge [dir=both, arrowtail=none, arrowhead=crow];
+  User:id:e -> Project:ownerId:w  [taillabel="1", labelangle=30, headlabel="N", labeldistance=2.2, label="владелец"];
+  User:id:e -> Task:creatorId:w   [taillabel="1", labelangle=30, headlabel="N", labeldistance=2.2, label="автор"];
+  User:id:e -> Task:assigneeId:w  [taillabel="1", labelangle=30, headlabel="N", labeldistance=2.2, label="исполнитель", style=dashed];
+  Project:id:e -> Task:projectId:w   [taillabel="1", labelangle=30, headlabel="N", labeldistance=2.2, label="задачи проекта"];
+  Task:id:e -> Comment:taskId:w   [taillabel="1", labelangle=30, headlabel="N", labeldistance=2.2, label="комментарии"];
+  User:id:e -> Comment:authorId:w [taillabel="1", labelangle=30, headlabel="N", labeldistance=2.2, label="автор"];
+}

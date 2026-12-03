@@ -1,0 +1,100 @@
+// Схема базы данных «Система управления задачами».
+// По этому файлу Prisma создаёт таблицы в PostgreSQL и генерирует клиент для запросов.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Роли пользователей
+enum Role {
+  user
+  admin
+}
+
+// Статусы задачи
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+// Приоритеты задачи
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// Пользователь системы (исполнитель, автор задач и комментариев)
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String
+  role         Role     @default(user)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedProjects Project[] @relation("ProjectOwner")
+  createdTasks  Task[]    @relation("TaskCreator")
+  assignedTasks Task[]    @relation("TaskAssignee")
+  comments      Comment[]
+}
+
+// Проект — группа задач
+model Project {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(150)
+  description String?
+  ownerId     Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner User   @relation("ProjectOwner", fields: [ownerId], references: [id])
+  tasks Task[]
+}
+
+// Задача — основная сущность API (полный CRUD)
+model Task {
+  id          Int          @id @default(autoincrement())
+  title       String       @db.VarChar(200)
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  dueDate     DateTime?
+  projectId   Int
+  creatorId   Int
+  assigneeId  Int?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Проект нельзя удалить, пока в нём есть задачи (Restrict)
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  creator  User      @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  // Если исполнителя удалят, задача останется без исполнителя (SetNull)
+  assignee User?     @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  comments Comment[]
+
+  @@index([projectId])
+  @@index([assigneeId])
+}
+
+// Комментарий к задаче
+model Comment {
+  id        Int      @id @default(autoincrement())
+  text      String
+  taskId    Int
+  authorId  Int
+  createdAt DateTime @default(now())
+
+  // При удалении задачи её комментарии удаляются вместе с ней (Cascade)
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId])
+}
